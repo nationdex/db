@@ -1,4 +1,6 @@
-import { Compiler, EventManager, ForgeClient, ForgeExtension, IExtendedCompilationResult } from "@tryforge/forgescript"
+import { functions } from "./functions"
+import { events } from "./events"
+import { Compiler, FunctionManager, EventManager, ForgeClient, ForgeExtension, IExtendedCompilationResult } from "@tryforge/forgescript"
 import { DataBase, IDataBaseOptions } from "./util"
 import { DBCommandManager, IDBEvents } from "./structures"
 import { EventEmitter } from "node:events"
@@ -25,8 +27,8 @@ export class DB extends ForgeExtension {
     init(client: ForgeClient): void {
         this.commands = new DBCommandManager(client)
 
-        EventManager.load('DBEvents', import.meta.dir + '/events')
-        this.load(import.meta.dir + "/functions")
+        EventManager.Loaded.DBEvents = Object.fromEntries(events.map(event => [event.name, event])) as unknown as typeof EventManager.Loaded[string]
+        FunctionManager.addMany(functions)
 
         new DataBase(this.emitter, this.options).init().catch((err) => console.error("[db] Failed to initialize database:", err))
         client.db = DataBase
