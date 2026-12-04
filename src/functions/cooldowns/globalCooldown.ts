@@ -37,7 +37,8 @@ export default new NativeFunction({
         const nameV = await this["resolveUnhandledArg"](ctx, 0)
         if (!this["isValidReturnType"](nameV)) return nameV
 
-        const cooldown = await DataBase.cdTimeLeft(DataBase.make_cdIdentifier({ name: nameV.value }))
+        const name = nameV.value as string
+        const cooldown = await DataBase.cdTimeLeft(DataBase.make_cdIdentifier({ name }))
 
         if (cooldown.left !== 0) {
             ctx.setEnvironmentKey("time", cooldown.left)
@@ -48,7 +49,7 @@ export default new NativeFunction({
             return this.stop()
         }
 
-        await DataBase.cdAdd({ name: nameV.value as string, duration: dur.value as number })
+        await DataBase.cdAdd({ name, duration: dur.value as number })
 
         return this.success()
     },

@@ -57,7 +57,9 @@ export default new NativeFunction({
         const guildV = await this["resolveUnhandledArg"](ctx, 4)
         if (!this["isValidReturnType"](guildV)) return guildV
 
-        const cooldown = await DataBase.cdTimeLeft(DataBase.make_cdIdentifier({ name: `${nameV.value}-${guildV.id ?? ctx.guild?.id}`, id: idV.value?.id ?? ctx.member?.id }))
+        const name = `${nameV.value}-${(guildV.value as { id: string } | undefined)?.id ?? ctx.guild?.id}`
+        const id = (idV.value as { id: string } | undefined)?.id ?? ctx.member?.id
+        const cooldown = await DataBase.cdTimeLeft(DataBase.make_cdIdentifier({ name, id }))
 
         if (cooldown.left !== 0) {
             ctx.setEnvironmentKey("time", cooldown.left)
@@ -68,7 +70,7 @@ export default new NativeFunction({
             return this.stop()
         }
 
-        await DataBase.cdAdd({ name: `${nameV.value}-${guildV.id ?? ctx.guild?.id}`, id: idV.value?.id ?? ctx.member?.id, duration: dur.value as number })
+        await DataBase.cdAdd({ name, id, duration: dur.value as number })
 
         return this.success()
     },
