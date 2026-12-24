@@ -27,6 +27,8 @@ export enum VariableType {
 export type IDataBaseOptions = {
     /** Directory PGlite persists its data to. Ignored when `memory` is true. Defaults to "database". */
     folder?: string
+    /** Optional bundled PostgreSQL 19 assets for standalone Bun executables. */
+    assets?: Pick<import("@electric-sql/pglite").PGliteOptions, "pgliteWasmModule" | "initdbWasmModule" | "fsBundle">
     /** Run PGlite fully in-memory, with no persistence. */
     memory?: boolean
     events?: Array<keyof IDBEvents>

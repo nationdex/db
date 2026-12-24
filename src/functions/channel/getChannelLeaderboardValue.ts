@@ -33,8 +33,19 @@ export default new NativeFunction({
     ],
     brackets: true,
     async execute(ctx, [name, sortType, channel]) {
-        const data = await DataBase.find({ name, type: "channel", guildId: (channel && "guildId" in channel && typeof channel.guildId === "string" ? channel.guildId : undefined) ?? ctx.guild?.id })
-        const index = data.sort((x, y) => (sortType === SortType.asc ? Number(x.value) - Number(y.value) : Number(y.value) - Number(x.value))).findIndex((s) => s.id === (channel ?? ctx.channel?.id))
+        const data = await DataBase.find({
+            name,
+            type: "channel",
+            guildId:
+                (channel && "guildId" in channel && typeof channel.guildId === "string"
+                    ? channel.guildId
+                    : undefined) ?? ctx.guild?.id,
+        })
+        const index = data
+            .sort((x, y) =>
+                sortType === SortType.asc ? Number(x.value) - Number(y.value) : Number(y.value) - Number(x.value),
+            )
+            .findIndex((s) => s.id === (channel ?? ctx.channel?.id))
         return this.success(index + 1)
     },
 })

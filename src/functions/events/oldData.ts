@@ -18,7 +18,8 @@ export default new NativeFunction({
     ],
     brackets: true,
     async execute(ctx, [type]) {
-        //@ts-ignore
-        return this.success((ctx.runtime.extras as { oldData: RecordData }).oldData[DataType[type].toString()])
+        return this.success(
+            (ctx.runtime.extras as { oldData: RecordData | null }).oldData?.[DataType[type] as keyof RecordData],
+        )
     },
 })

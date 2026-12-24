@@ -9,7 +9,11 @@
   "scripts": {
     "test": "bun test src",
     "typecheck": "bun check",
-    "metadata": "bun src/scripts/generate-metadata.ts"
+    "metadata": "bun src/scripts/generate-metadata.ts",
+    "lint": "bun lint --no-script src",
+    "format": "bun fmt src",
+    "format:check": "bun fmt --check src",
+    "upgrade:19": "bun src/scripts/upgrade19.ts"
   },
   "files": [
     "src",
@@ -24,14 +28,16 @@
   },
   "homepage": "https://github.com/nationdex/db#readme",
   "engines": {
-    "bun": ">=1.4.3"
+    "bun": ">=1.5.0"
   },
   "devDependencies": {
-    "@tryforge/forgescript": "github:tryforge/ForgeScript#9d69d0f",
-    "@types/bun": "^1.4.4"
+    "@electric-sql/pglite-tools": "^0.5.4",
+    "@tryforge/forgescript": "github:tryforge/ForgeScript#dev",
+    "@types/bun": "^1.5.0",
+    "pglite18": "npm:@electric-sql/pglite@0.5.17"
   },
   "dependencies": {
-    "@electric-sql/pglite": "~0.5.17"
+    "@electric-sql/pglite": "~0.6.4"
   },
   "peerDependencies": {
     "@tryforge/forgescript": "^2.8.0"

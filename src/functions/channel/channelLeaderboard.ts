@@ -50,7 +50,8 @@ export default new NativeFunction({
         },
         {
             name: "envValue",
-            description: "The variable name to employ for $env, facilitating the retrieval of identifiers and values using $env[<name>;id] and $env[<name>;value] respectively.",
+            description:
+                "The variable name to employ for $env, facilitating the retrieval of identifiers and values using $env[<name>;id] and $env[<name>;value] respectively.",
             rest: false,
             required: false,
             type: ArgType.String,
@@ -71,7 +72,8 @@ export default new NativeFunction({
         },
     ],
     async execute(ctx) {
-        const [name, guild, sortType, max, page, separator, valueVariable, positionVariable, code] = this.data.fields as IExtendedCompiledFunctionField[]
+        const [name, guild, sortType, max, page, separator, valueVariable, positionVariable, code] = this.data
+            .fields as IExtendedCompiledFunctionField[]
 
         const nameV = (await this["resolveCode"](ctx, name)) as Return
         if (!this["isValidReturnType"](nameV)) return nameV
@@ -95,14 +97,24 @@ export default new NativeFunction({
         const pag = Number(pageV.value) || 1
 
         const elements = new Array<string>()
-        const rows = await DataBase.find({ name: nameV.value as string, type: "channel", guildId: (guildID.value as string) ?? ctx.guild!.id })
-            .then((x) => x.sort((x, y) => (sortTypeV?.value === "asc" ? Number(x.value) - Number(y.value) : Number(y.value) - Number(x.value))))
+        const rows = await DataBase.find({
+            name: nameV.value as string,
+            type: "channel",
+            guildId: (guildID.value as string) ?? ctx.guild!.id,
+        })
+            .then((x) =>
+                x.sort((x, y) =>
+                    sortTypeV?.value === "asc" ? Number(x.value) - Number(y.value) : Number(y.value) - Number(x.value),
+                ),
+            )
             .then((x) => x.slice(pag * limit - limit, pag * limit))
 
         for (let i = 0, len = rows.length; i < len; i++) {
             const index = pag * limit - limit + i + 1
             const row = rows[i]
-            const channel_name = ctx.client.guilds.cache.get((guildID.value as string) ?? ctx.guild!.id)?.channels.cache.get(row.id!)?.name
+            const channel_name = ctx.client.guilds.cache
+                .get((guildID.value as string) ?? ctx.guild!.id)
+                ?.channels.cache.get(row.id!)?.name
 
             const info = { channel_name, ...row }
             ctx.setEnvironmentKey(positionVariable?.value || "", index)

@@ -1,13 +1,20 @@
 import { functions } from "./functions"
 import { events } from "./events"
-import { Compiler, FunctionManager, EventManager, ForgeClient, ForgeExtension, IExtendedCompilationResult } from "@tryforge/forgescript"
+import {
+    Compiler,
+    FunctionManager,
+    EventManager,
+    ForgeClient,
+    ForgeExtension,
+    IExtendedCompilationResult,
+} from "@tryforge/forgescript"
 import { DataBase, IDataBaseOptions } from "./util"
 import { DBCommandManager, IDBEvents } from "./structures"
 import { EventEmitter } from "node:events"
 import { version } from "../package.json"
 
 export type TransformEvents<T> = {
-    [P in keyof T]: T[P] extends any[] ? (...args: T[P]) => any : never
+    [P in keyof T]: T[P] extends unknown[] ? (...args: T[P]) => unknown : never
 }
 
 export class DB extends ForgeExtension {
@@ -17,7 +24,7 @@ export class DB extends ForgeExtension {
     description: string = "A fast and reliable database extension for ForgeScript."
     version: string = version
 
-    public commands!: any
+    public commands!: DBCommandManager
     public emitter = new EventEmitter<IDBEvents>()
 
     public constructor(public readonly options?: IDataBaseOptions) {
@@ -27,14 +34,17 @@ export class DB extends ForgeExtension {
     init(client: ForgeClient): void {
         this.commands = new DBCommandManager(client)
 
-        EventManager.Loaded.DBEvents = Object.fromEntries(events.map(event => [event.name, event])) as unknown as typeof EventManager.Loaded[string]
+        EventManager.Loaded.DBEvents = Object.fromEntries(
+            events.map((event) => [event.name, event]),
+        ) as unknown as (typeof EventManager.Loaded)[string]
         FunctionManager.addMany(functions)
 
-        new DataBase(this.emitter, this.options).init().catch((err) => console.error("[db] Failed to initialize database:", err))
+        new DataBase(this.emitter, this.options)
+            .init()
+            .catch((err) => console.error("[db] Failed to initialize database:", err))
         client.db = DataBase
 
-        if (this.options?.events?.length)
-            client.events.load("DBEvents", this.options.events)
+        if (this.options?.events?.length) client.events.load("DBEvents", this.options.events)
     }
 
     public variables(rec: Record<PropertyKey, unknown>) {

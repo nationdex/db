@@ -39,7 +39,11 @@ export default new NativeFunction({
             if (def) return this.successJSON(def)
             else if (DB.defaults && name in DB.defaults) {
                 const defData = DB.defaults[name]
-                if (typeof defData === "object" && defData !== null && "functions" in (defData as IExtendedCompilationResult)) {
+                if (
+                    typeof defData === "object" &&
+                    defData !== null &&
+                    "functions" in (defData as IExtendedCompilationResult)
+                ) {
                     const d = <IExtendedCompilationResult>defData
                     // Run
                     const result = await Interpreter.run(
@@ -48,7 +52,7 @@ export default new NativeFunction({
                             allowTopLevelReturn: true,
                             doNotSend: true,
                             redirectErrorsToConsole: true,
-                        })
+                        }),
                     )
                     return result === null ? this.stop() : this.successJSON(result)
                 } else return this.successJSON(defData)

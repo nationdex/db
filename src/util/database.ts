@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import { PGlite } from "@electric-sql/pglite"
 import type { EventEmitter } from "node:events"
 import type { IDBEvents } from "../structures"
@@ -33,7 +35,24 @@ function isLike(value: unknown): value is LikeCondition {
 const COLUMN_MAP: Record<string, string> = { guildId: "guild_id" }
 const RECORD_COLUMNS = new Set(["identifier", "name", "id", "type", "value", "guild_id"])
 
-function rowToRecord(row: any): DBRecord | null {
+type RecordRow = Omit<DBRecord, "guildId"> & { guild_id?: string | null }
+type CooldownRow = Omit<CooldownRecord, "startedAt"> & { started_at: string }
+type SuggestionRow = {
+    id: number
+    type: SuggestionRecord["type"]
+    submitter_id: string
+    status: SuggestionRecord["status"]
+    fields: SuggestionRecord["fields"] | string
+    image_url: string | null
+    alt_image_url: string | null
+    message_id: string | null
+    channel_id: string | null
+    created_at: string
+    updated_at: string
+    vote_count: number
+}
+
+function rowToRecord(row: RecordRow): DBRecord | null {
     if (!row) return null
     return {
         identifier: row.identifier,
@@ -45,7 +64,7 @@ function rowToRecord(row: any): DBRecord | null {
     }
 }
 
-function rowToCooldown(row: any): CooldownRecord | null {
+function rowToCooldown(row: CooldownRow): CooldownRecord | null {
     if (!row) return null
     return {
         identifier: row.identifier,
@@ -56,7 +75,7 @@ function rowToCooldown(row: any): CooldownRecord | null {
     }
 }
 
-function rowToSuggestion(row: any): SuggestionRecord | null {
+function rowToSuggestion(row: SuggestionRow): SuggestionRecord | null {
     if (!row) return null
     return {
         id: Number(row.id),
@@ -93,8 +112,14 @@ export class DataBase {
 
     constructor(
         private emitter: EventEmitter<IDBEvents>,
-        private options?: IDataBaseOptions
+        private options?: IDataBaseOptions,
     ) {}
+
+    public static async whenReady() {
+        await this.ready
+        if (!this.pg || this.pg.closed) throw Error("Database is not open")
+        return this.pg
+    }
 
     public async init() {
         DataBase.emitter = this.emitter
@@ -103,7 +128,15 @@ export class DataBase {
     }
 
     private async connect() {
-        DataBase.pg = new PGlite(this.options?.memory ? undefined : (this.options?.folder ?? "database"))
+        const folder = this.options?.memory ? undefined : (this.options?.folder ?? "database")
+        if (folder) {
+            const version = join(folder, "PG_VERSION")
+            if (existsSync(version) && readFileSync(version, "utf8").trim() !== "19")
+                throw Error("PostgreSQL 19 required. Stop the bot and use bun run upgrade:19 with a new directory.")
+            if (existsSync(join(folder, "postmaster.pid")))
+                throw Error("Database is locked. Stop other writers before opening it.")
+        }
+        DataBase.pg = new PGlite(folder, this.options?.assets)
         await DataBase.pg.waitReady
 
         await DataBase.pg.exec(`
@@ -142,6 +175,11 @@ export class DataBase {
             );
         `)
 
+        await DataBase.pg.exec(`
+          UPDATE suggestion SET type = 'nation' WHERE type NOT IN ('nation', 'feature');
+          UPDATE suggestion SET fields = jsonb_set(fields, '{class}', to_jsonb(lower(fields->>'class')))
+            WHERE type = 'nation' AND fields ? 'class' AND fields->>'class' <> lower(fields->>'class');
+        `)
         DataBase.emitter.emit("connect")
     }
 
@@ -173,10 +211,17 @@ export class DataBase {
             `INSERT INTO record (identifier, name, id, type, value, guild_id)
              VALUES ($1, $2, $3, $4, $5, $6)
              ON CONFLICT (identifier) DO UPDATE SET name = $2, id = $3, type = $4, value = $5, guild_id = $6`,
-            [identifier, data.name, data.id ?? null, data.type, data.value, guildId]
+            [identifier, data.name, data.id ?? null, data.type, data.value, guildId],
         )
 
-        const newData = rowToRecord({ identifier, name: data.name, id: data.id, type: data.type, value: data.value, guild_id: guildId })
+        const newData = rowToRecord({
+            identifier,
+            name: data.name,
+            id: data.id,
+            type: data.type,
+            value: data.value,
+            guild_id: guildId,
+        })
         if (oldData) this.emitter.emit("variableUpdate", { newData, oldData })
         else this.emitter.emit("variableCreate", { data: newData })
     }
@@ -184,13 +229,13 @@ export class DataBase {
     public static async get(data: RecordData): Promise<DBRecord | null> {
         await this.ready
         const identifier = data.identifier ?? this.make_intetifier(data)
-        const res = await this.pg.query<any>("SELECT * FROM record WHERE identifier = $1", [identifier])
+        const res = await this.pg.query<RecordRow>("SELECT * FROM record WHERE identifier = $1", [identifier])
         return rowToRecord(res.rows[0])
     }
 
     public static async getAll(): Promise<DBRecord[]> {
         await this.ready
-        const res = await this.pg.query<any>("SELECT * FROM record")
+        const res = await this.pg.query<RecordRow>("SELECT * FROM record")
         return res.rows.map(rowToRecord) as DBRecord[]
     }
 
@@ -216,7 +261,7 @@ export class DataBase {
         }
         if (conditions.length === 0) return this.getAll()
 
-        const res = await this.pg.query<any>(`SELECT * FROM record WHERE ${conditions.join(" AND ")}`, params)
+        const res = await this.pg.query<RecordRow>(`SELECT * FROM record WHERE ${conditions.join(" AND ")}`, params)
         return res.rows.map(rowToRecord) as DBRecord[]
     }
 
@@ -246,7 +291,7 @@ export class DataBase {
             `INSERT INTO cooldown (identifier, name, id, started_at, duration)
              VALUES ($1, $2, $3, $4, $5)
              ON CONFLICT (identifier) DO UPDATE SET name = $2, id = $3, started_at = $4, duration = $5`,
-            [identifier, data.name, data.id ?? null, startedAt, data.duration]
+            [identifier, data.name, data.id ?? null, startedAt, data.duration],
         )
     }
 
@@ -257,7 +302,7 @@ export class DataBase {
 
     public static async cdTimeLeft(identifier: string) {
         await this.ready
-        const res = await this.pg.query<any>("SELECT * FROM cooldown WHERE identifier = $1", [identifier])
+        const res = await this.pg.query<CooldownRow>("SELECT * FROM cooldown WHERE identifier = $1", [identifier])
         const cd = rowToCooldown(res.rows[0])
         if (!cd) return { left: 0 }
         return { ...cd, left: Math.max(cd.duration - (Date.now() - Number(cd.startedAt)), 0) }
@@ -276,18 +321,18 @@ export class DataBase {
 
     public static async createSuggestion(data: SuggestionData): Promise<SuggestionRecord> {
         await this.ready
-        const res = await this.pg.query<any>(
+        const res = await this.pg.query<SuggestionRow>(
             `INSERT INTO suggestion (type, submitter_id, fields, image_url, alt_image_url)
              VALUES ($1, $2, $3, $4, $5)
              RETURNING *, 0 AS vote_count`,
-            [data.type, data.submitterId, JSON.stringify(data.fields), data.imageUrl ?? null, data.altImageUrl ?? null]
+            [data.type, data.submitterId, JSON.stringify(data.fields), data.imageUrl ?? null, data.altImageUrl ?? null],
         )
         return rowToSuggestion(res.rows[0])!
     }
 
     public static async getSuggestion(id: number): Promise<SuggestionRecord | null> {
         await this.ready
-        const res = await this.pg.query<any>(`${this.SUGGESTION_SELECT} WHERE s.id = $1 GROUP BY s.id`, [id])
+        const res = await this.pg.query<SuggestionRow>(`${this.SUGGESTION_SELECT} WHERE s.id = $1 GROUP BY s.id`, [id])
         return rowToSuggestion(res.rows[0])
     }
 
@@ -304,9 +349,9 @@ export class DataBase {
             conditions.push(`s.status = $${params.length}`)
         }
         const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""
-        const res = await this.pg.query<any>(
+        const res = await this.pg.query<SuggestionRow>(
             `${this.SUGGESTION_SELECT} ${where} GROUP BY s.id ORDER BY vote_count DESC, s.created_at ASC`,
-            params
+            params,
         )
         return res.rows.map(rowToSuggestion) as SuggestionRecord[]
     }
@@ -317,7 +362,7 @@ export class DataBase {
             `SELECT count(*) FILTER (WHERE status IN ('pending', 'changes_requested'))::int AS open_count,
                     floor(extract(epoch FROM max(created_at)) * 1000)::double precision AS latest_submission_at
              FROM suggestion WHERE submitter_id = $1`,
-            [submitterId]
+            [submitterId],
         )
         const row = result.rows[0]
         return { openCount: row.open_count, latestSubmissionAt: row.latest_submission_at }
@@ -365,20 +410,23 @@ export class DataBase {
         await this.ready
         await this.pg.query(
             "INSERT INTO suggestion_vote (suggestion_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-            [suggestionId, userId]
+            [suggestionId, userId],
         )
     }
 
     public static async removeSuggestionVote(suggestionId: number, userId: string) {
         await this.ready
-        await this.pg.query("DELETE FROM suggestion_vote WHERE suggestion_id = $1 AND user_id = $2", [suggestionId, userId])
+        await this.pg.query("DELETE FROM suggestion_vote WHERE suggestion_id = $1 AND user_id = $2", [
+            suggestionId,
+            userId,
+        ])
     }
 
     public static async hasVotedSuggestion(suggestionId: number, userId: string): Promise<boolean> {
         await this.ready
-        const res = await this.pg.query<any>(
+        const res = await this.pg.query<unknown>(
             "SELECT 1 FROM suggestion_vote WHERE suggestion_id = $1 AND user_id = $2",
-            [suggestionId, userId]
+            [suggestionId, userId],
         )
         return res.rows.length > 0
     }

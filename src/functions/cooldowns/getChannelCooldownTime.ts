@@ -25,6 +25,8 @@ export default new NativeFunction({
         },
     ],
     async execute(ctx, [name, id]) {
-        return this.success((await DataBase.cdTimeLeft(DataBase.make_cdIdentifier({ name: name, id: id?.id ?? ctx.channel?.id }))).left)
+        return this.success(
+            (await DataBase.cdTimeLeft(DataBase.make_cdIdentifier({ name: name, id: id?.id ?? ctx.channel?.id }))).left,
+        )
     },
 })

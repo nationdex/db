@@ -8,7 +8,13 @@ export default new NativeFunction({
     output: ArgType.Json,
     unwrap: true,
     args: [
-        { name: "submitterId", description: "Discord user ID of the submitter", rest: false, type: ArgType.String, required: true },
+        {
+            name: "submitterId",
+            description: "Discord user ID of the submitter",
+            rest: false,
+            type: ArgType.String,
+            required: true,
+        },
     ],
     brackets: true,
     async execute(_ctx, [submitterId]) {

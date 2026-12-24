@@ -1,5 +1,5 @@
 import { ArgType, NativeFunction } from "@tryforge/forgescript"
-import { DataBase } from "../../util"
+import { DataBase, type SuggestionStatus } from "../../util"
 
 export default new NativeFunction({
     name: "$updateSuggestion",
@@ -9,17 +9,41 @@ export default new NativeFunction({
     unwrap: true,
     args: [
         { name: "id", description: "Suggestion id", rest: false, type: ArgType.Number, required: true },
-        { name: "status", description: "pending | approved | denied | changes_requested", rest: false, type: ArgType.String, required: false },
-        { name: "fields", description: "JSON string replacing the suggestion's fields", rest: false, type: ArgType.String, required: false },
+        {
+            name: "status",
+            description: "pending | approved | denied | changes_requested",
+            rest: false,
+            type: ArgType.String,
+            required: false,
+        },
+        {
+            name: "fields",
+            description: "JSON string replacing the suggestion's fields",
+            rest: false,
+            type: ArgType.String,
+            required: false,
+        },
         { name: "imageUrl", description: "Primary image URL", rest: false, type: ArgType.String, required: false },
         { name: "altImageUrl", description: "Alt image URL", rest: false, type: ArgType.String, required: false },
-        { name: "messageId", description: "Discord message id hosting the embed", rest: false, type: ArgType.String, required: false },
-        { name: "channelId", description: "Discord channel id hosting the embed", rest: false, type: ArgType.String, required: false },
+        {
+            name: "messageId",
+            description: "Discord message id hosting the embed",
+            rest: false,
+            type: ArgType.String,
+            required: false,
+        },
+        {
+            name: "channelId",
+            description: "Discord channel id hosting the embed",
+            rest: false,
+            type: ArgType.String,
+            required: false,
+        },
     ],
     brackets: true,
     async execute(_ctx, [id, status, fields, imageUrl, altImageUrl, messageId, channelId]) {
         const suggestion = await DataBase.updateSuggestion(Number(id), {
-            status: status ? (status as any) : undefined,
+            status: status ? (status as SuggestionStatus) : undefined,
             fields: fields ? JSON.parse(fields) : undefined,
             imageUrl: imageUrl ? imageUrl : undefined,
             altImageUrl: altImageUrl ? altImageUrl : undefined,

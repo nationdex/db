@@ -1,28 +1,21 @@
 import assert from "node:assert"
-import fs from "node:fs"
-import path from "node:path"
+
 import { afterAll, beforeAll, describe, it } from "bun:test"
 import { EventEmitter } from "node:events"
 import type { IDBEvents } from "../structures"
 import { DataBase } from "../util/database"
 
 describe("ForgeDB (PGlite) CRUD Suite", () => {
-    const testDbFolder = path.resolve(process.cwd(), "test-database")
     const emitter = new EventEmitter<IDBEvents>()
 
     beforeAll(async () => {
-        const db = new DataBase(emitter, { folder: testDbFolder })
+        const db = new DataBase(emitter, { memory: true })
         await db.init()
     })
 
-    afterAll(() => {
-        try {
-            if (fs.existsSync(testDbFolder)) {
-                fs.rmSync(testDbFolder, { recursive: true, force: true })
-            }
-        } catch {}
+    afterAll(async () => {
+        await DataBase.close()
     })
-
     it("performs Record CRUD operations and emits events", async () => {
         let createEmitted = false
         let updateEmitted = false
@@ -105,17 +98,16 @@ describe("ForgeDB (PGlite) CRUD Suite", () => {
     })
 
     it("rejects writes missing required fields instead of hitting a NOT NULL constraint", async () => {
-        await assert.rejects(() => DataBase.set({ type: "user", id: "u1" } as any), /`name` is required/)
-        await assert.rejects(() => DataBase.set({ name: "x", id: "u1" } as any), /`type` is required/)
-        await assert.rejects(() => DataBase.set({ name: "x", type: "user", id: "u1" } as any), /`value` is required/)
+        await assert.rejects(() => DataBase.set({ type: "user", id: "u1" }), /`name` is required/)
+        await assert.rejects(() => DataBase.set({ name: "x", id: "u1" }), /`type` is required/)
+        await assert.rejects(() => DataBase.set({ name: "x", type: "user", id: "u1" }), /`value` is required/)
     })
 })
 
 describe("ForgeDB (PGlite) initialization & lifecycle", () => {
     it("queues calls made before init() resolves instead of throwing", async () => {
-        const folder = path.resolve(process.cwd(), "test-database-race")
         const emitter = new EventEmitter<IDBEvents>()
-        const db = new DataBase(emitter, { folder })
+        const db = new DataBase(emitter, { memory: true })
 
         const initPromise = db.init()
         // Fired before init() has resolved — must wait on the same readiness gate, not throw.
@@ -126,9 +118,6 @@ describe("ForgeDB (PGlite) initialization & lifecycle", () => {
         assert.strictEqual(fetched?.value, "1")
 
         await DataBase.close()
-        try {
-            if (fs.existsSync(folder)) fs.rmSync(folder, { recursive: true, force: true })
-        } catch {}
     })
 
     it("close() flushes and shuts down cleanly", async () => {

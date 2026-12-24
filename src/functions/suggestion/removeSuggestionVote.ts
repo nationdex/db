@@ -8,7 +8,13 @@ export default new NativeFunction({
     unwrap: true,
     args: [
         { name: "id", description: "Suggestion id", rest: false, type: ArgType.Number, required: true },
-        { name: "userId", description: "Discord user id of the voter", rest: false, type: ArgType.String, required: true },
+        {
+            name: "userId",
+            description: "Discord user id of the voter",
+            rest: false,
+            type: ArgType.String,
+            required: true,
+        },
     ],
     brackets: true,
     async execute(_ctx, [id, userId]) {

@@ -50,7 +50,7 @@ export default new NativeFunction({
                             data: d,
                             doNotSend: true,
                             redirectErrorsToConsole: true,
-                        })
+                        }),
                     )
                     return result === null ? this.stop() : this.successJSON(result)
                 } else return this.successJSON(defData)

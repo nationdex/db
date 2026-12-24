@@ -24,7 +24,7 @@ Bun database extension for Project Nationdex 2026. It stores persistent data (va
 bun add github:nationdex/db#main
 ```
 
-Use Bun 1.4.3 or newer with the ForgeScript version supplied by Project Nationdex 2026.
+Use Bun 1.5.0 or newer with the ForgeScript version supplied by Project Nationdex 2026.
 
 ---
 
@@ -101,3 +101,14 @@ Run `bun run metadata` after changing ForgeScript functions or events. The gener
 ## PND26 database helpers
 
 Use `$getGlobalVar[config;;prefix]` for a nested configuration value and `$getSuggestionStats[userId]` for a submitter's open count and latest submission timestamp. The timestamp is in milliseconds and is `null` if the submitter has no suggestions.
+
+## PostgreSQL 19
+
+New databases use PGlite 0.6. PostgreSQL 18 directories require one offline conversion. Never start a second engine on a live database. The Linux upgrade check requires lsof and visibility into the bot's processes.
+
+1. Arrange a backup and stop the bot cleanly, including any restart supervisor. Confirm no other process has the database open.
+2. From this repository, run `bun install --frozen-lockfile` and then `bun run upgrade:19 /path/to/database /path/to/database.pg19`. Use a new sibling path. Allow space for the snapshot and the new cluster.
+3. The command copies the stopped database, uses PostgreSQL 18 only on that snapshot, restores the standard Nationdex public schema, copies rows in batches, checks counts, restores sequences and constraints, and publishes the result only after both engines close. Custom schemas, roles and grants are outside its scope.
+4. Point PND26's DATABASE_FOLDER at the new directory. Validate the offline catalog before starting one bot instance. Keep the old directory and the old application build for rollback. Any writes after switching need reconciliation before rollback.
+
+If a lock or checkpoint error appears, stop. Do not remove lock files or reset WAL. Preserve both directories and recover from a known-good backup before retrying.

@@ -44,7 +44,8 @@ export default new NativeFunction({
         },
         {
             name: "envValue",
-            description: "The variable name to use for $env, retrieve the id with $env[<name>;id] and the value with $env[<name>;value]",
+            description:
+                "The variable name to use for $env, retrieve the id with $env[<name>;id] and the value with $env[<name>;value]",
             rest: false,
             required: false,
             type: ArgType.String,
@@ -58,14 +59,16 @@ export default new NativeFunction({
         },
         {
             name: "code",
-            description: "Code to execute for each row. Remember to use $return, otherwise it will not return anything.",
+            description:
+                "Code to execute for each row. Remember to use $return, otherwise it will not return anything.",
             rest: false,
             type: ArgType.String,
             required: false,
         },
     ],
     async execute(ctx) {
-        const [name, sortType, max, page, separator, valueVariable, positionVariable, code] = this.data.fields as IExtendedCompiledFunctionField[]
+        const [name, sortType, max, page, separator, valueVariable, positionVariable, code] = this.data
+            .fields as IExtendedCompiledFunctionField[]
 
         const nameV = (await this["resolveCode"](ctx, name)) as Return
         if (!this["isValidReturnType"](nameV)) return nameV
@@ -87,7 +90,11 @@ export default new NativeFunction({
 
         const elements = new Array<string>()
         const rows = await DataBase.find({ name: nameV.value as string, type: "guild" })
-            .then((x) => x.sort((x, y) => (sortTypeV?.value === "asc" ? Number(x.value) - Number(y.value) : Number(y.value) - Number(x.value))))
+            .then((x) =>
+                x.sort((x, y) =>
+                    sortTypeV?.value === "asc" ? Number(x.value) - Number(y.value) : Number(y.value) - Number(x.value),
+                ),
+            )
             .then((x) => x.slice(pag * limit - limit, pag * limit))
 
         for (let i = 0, len = rows.length; i < len; i++) {

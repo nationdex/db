@@ -8,8 +8,20 @@ export default new NativeFunction({
     output: ArgType.Unknown,
     unwrap: true,
     args: [
-        { name: "type", description: "nation | countryball | feature", rest: false, type: ArgType.String, required: false },
-        { name: "status", description: "pending | approved | denied | changes_requested", rest: false, type: ArgType.String, required: false },
+        {
+            name: "type",
+            description: "nation | countryball | feature",
+            rest: false,
+            type: ArgType.String,
+            required: false,
+        },
+        {
+            name: "status",
+            description: "pending | approved | denied | changes_requested",
+            rest: false,
+            type: ArgType.String,
+            required: false,
+        },
     ],
     brackets: true,
     async execute(_ctx, [type, status]) {

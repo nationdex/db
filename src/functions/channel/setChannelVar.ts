@@ -31,7 +31,16 @@ export default new NativeFunction({
     ],
     brackets: true,
     async execute(ctx, [name, value, channel]) {
-        await DataBase.set({ name, id: channel?.id ?? ctx.channel!.id, value, type: "channel", guildId: (channel && "guildId" in channel && typeof channel.guildId === "string" ? channel.guildId : undefined) ?? ctx.guild?.id })
+        await DataBase.set({
+            name,
+            id: channel?.id ?? ctx.channel!.id,
+            value,
+            type: "channel",
+            guildId:
+                (channel && "guildId" in channel && typeof channel.guildId === "string"
+                    ? channel.guildId
+                    : undefined) ?? ctx.guild?.id,
+        })
         return this.success()
     },
 })

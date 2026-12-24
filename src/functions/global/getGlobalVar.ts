@@ -39,12 +39,14 @@ export default new NativeFunction({
             if (DB.defaults && Object.hasOwn(DB.defaults, name)) {
                 value = DB.defaults[name]
                 if (typeof value === "object" && value !== null && "functions" in value) {
-                    value = await Interpreter.run(ctx.clone({
-                        data: value as IExtendedCompilationResult,
-                        allowTopLevelReturn: true,
-                        doNotSend: true,
-                        redirectErrorsToConsole: true,
-                    }))
+                    value = await Interpreter.run(
+                        ctx.clone({
+                            data: value as IExtendedCompilationResult,
+                            allowTopLevelReturn: true,
+                            doNotSend: true,
+                            redirectErrorsToConsole: true,
+                        }),
+                    )
                     if (value === null && !path?.trim()) return this.stop()
                 }
             }

@@ -24,7 +24,7 @@ export interface IDBEvents {
 
 export class DBEventHandler<T extends keyof IDBEvents> extends BaseEventHandler<IDBEvents, T> {
     register(client: ForgeClient): void {
-        //@ts-ignore
-        client.getExtension(DB, true)["emitter"].on(this.name, this.listener.bind(client))
+        const emitter: import("node:events").EventEmitter = client.getExtension(DB, true).emitter
+        emitter.on(this.name, this.listener.bind(client))
     }
 }
